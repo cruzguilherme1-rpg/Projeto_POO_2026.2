@@ -5,6 +5,7 @@ from templates.reajustarprodutoui import ReajustarProdtuoUI
 from templates.abrircontaui import AbrirContaUI
 from templates.loginui import LoginUI
 from templates.perfilclienteui import PerfilClienteUI
+from templates.lojaclienteui import LojaClienteUI
 import streamlit as st 
 from services import Service
 
@@ -20,25 +21,27 @@ class IndexUI:
     def menu_visitante():
         op = st.sidebar.selectbox("Menu", ["Entrar no sistema", "Abrir Conta"])
         if op == "Entrar no sistema": LoginUI.main()
-        if op == "Abrir Conta": PerfilClienteUI.main()
+        if op == "Abrir Conta": AbrirContaUI.main()
 
     def menu_cliente(): 
-        op = st.sidebar.selectbox("Menu",["Meus Dados"])
+        op = st.sidebar.selectbox("Menu", ["Loja", "Meus Dados"])
+        if op == "Loja": LojaClienteUI.main()
         if op == "Meus Dados": PerfilClienteUI.main()
 
     def sair_do_sistema():
         if st.sidebar.button("Sair"):
-            del st.session.state["usuario_id"]
+            del st.session_state["usuario_id"]
             del st.session_state["usuario_nome"]
+            st.rerun()
         
     
     def sidebar():
-        if "usuari_id" not in st.session_state:
-            IndexUI.menu_admin()
+        if "usuario_id" not in st.session_state:
+            IndexUI.menu_visitante()
 
         else:
             admin = st.session_state["usuario_nome"] == "admin"
-            st.sidebar.write("Bem-vino(a), " + st.session_state["usuario_nome"] )
+            st.sidebar.write("Bem-vindo(a), " + st.session_state["usuario_nome"] )
             if admin: IndexUI.menu_admin()
             else: IndexUI.menu_cliente()
             IndexUI.sair_do_sistema()

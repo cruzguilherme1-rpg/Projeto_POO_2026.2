@@ -7,7 +7,7 @@ class PerfilClienteUI:
         st.header("Meus Dados")
         op = Service.listar_clientes(st.session_state["usuario_id"])
         nome = st.text_input("Novo nome", op.get_nome())
-        email = st.text_input("Novo e-mail", op.get_fone())
+        email = st.text_input("Novo e-mail", op.get_email())
         fone = st.text_input("Novo fone", op.get_fone())
         senha = st.text_input("Nova senha", op.get_senha(), type="password")
         if st.button("Atualizar"):

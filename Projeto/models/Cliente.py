@@ -1,3 +1,8 @@
+import hashlib
+import hmac
+import secrets
+
+
 class Cliente: 
     def __init__(self, id, nome, email, fone, senha):
         self.set_id(id)
@@ -21,14 +26,47 @@ class Cliente:
     def get_fone(self): return self.__fone
     def get_senha(self): return self.__senha
 
+    def verificar_senha(self, senha):
+        if not senha:
+            return False
+        if self.__senha.startswith("pbkdf2_sha256$"):
+            partes = self.__senha.split("$", 2)
+            if len(partes) != 3:
+                return False
+            try:
+                salt = bytes.fromhex(partes[1])
+                hash_armazenado = partes[2]
+                hash_informado = hashlib.pbkdf2_hmac(
+                    "sha256", senha.encode(), salt, 600000
+                ).hex()
+            except ValueError:
+                return False
+            return hmac.compare_digest(hash_informado, hash_armazenado)
+        return hmac.compare_digest(self.__senha.encode(), senha.encode())
+
     def to_json(self):
+        senha = self.__senha
+        if not senha.startswith("pbkdf2_sha256$"):
+            salt = secrets.token_bytes(16)
+            hash_senha = hashlib.pbkdf2_hmac(
+                "sha256", senha.encode(), salt, 600000
+            ).hex()
+            senha = f"pbkdf2_sha256${salt.hex()}${hash_senha}"
+
         clientes = {}
         clientes["id"] = self.__id
         clientes["nome"] = self.__nome
         clientes["email"] = self.__email
         clientes["fone"] = self.__fone
+        clientes["senha"] = senha
         return clientes
 
     @staticmethod
     def from_json(clientes):
-        return Cliente(clientes["id"], clientes["nome"], clientes["email"], clientes["fone"])
+        return Cliente(
+            clientes["id"],
+            clientes["nome"],
+            clientes["email"],
+            clientes["fone"],
+            clientes.get("senha", ""),
+        )

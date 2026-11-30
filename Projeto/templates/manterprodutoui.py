@@ -39,7 +39,7 @@ class ManterProdutoUI:
             op = st.selectbox("Selecione o produto para atualizar", produtos)
             nome = st.text_input("Informe o nome: ", op.get_descricao())
             preco = st.number_input("Informe o preço: ", min_value=0.0, value=float(op.get_preco()), step=0.01, format="%.2f")
-            quantidade = st.number_input("Informe a quantidade: ", min_value=1, value=int(op.get_estoque()), step=1)
+            quantidade = st.number_input("Informe a quantidade: ", min_value=0, value=int(op.get_estoque()), step=1)
             id_categoria = st.number_input("Informe o ID da categoria do produto: ", min_value=1, value=int(op.get_id_categoria()), step=1)
             if st.button("Atualizar produto"):
                 Service.atualizar_produto(op.get_id(), nome, preco, quantidade, id_categoria)

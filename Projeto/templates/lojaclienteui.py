@@ -1,0 +1,138 @@
+import streamlit as st
+from services import Service
+
+
+class LojaClienteUI:
+    @staticmethod
+    def main():
+        st.header("Loja")
+        if "carrinho" not in st.session_state:
+            st.session_state["carrinho"] = {}
+        if st.session_state.pop("compra_confirmada", False):
+            st.success("Compra confirmada! Ela está disponível em Meus pedidos.")
+
+        aba_produtos, aba_carrinho, aba_pedidos = st.tabs(
+            ["Produtos", "Meu carrinho", "Meus pedidos"]
+        )
+        with aba_produtos:
+            LojaClienteUI.listar_produtos()
+        with aba_carrinho:
+            LojaClienteUI.visualizar_carrinho()
+        with aba_pedidos:
+            LojaClienteUI.listar_pedidos()
+
+    @staticmethod
+    def listar_produtos():
+        produtos = Service.listar_produtos()
+        if not produtos:
+            st.info("Nenhum produto cadastrado.")
+            return
+
+        for produto in produtos:
+            with st.container():
+                st.subheader(produto.get_descricao())
+                st.write(f"Preço: R$ {produto.get_preco():.2f}")
+                st.write(f"Estoque disponível: {produto.get_estoque()}")
+
+                if produto.get_estoque() == 0:
+                    st.caption("Produto sem estoque.")
+                    continue
+
+                quantidade_no_carrinho = st.session_state["carrinho"].get(
+                    produto.get_id(), 0
+                )
+                restante = produto.get_estoque() - quantidade_no_carrinho
+                if restante <= 0:
+                    st.caption("Todo o estoque disponível já está no carrinho.")
+                    continue
+
+                quantidade = st.number_input(
+                    "Quantidade",
+                    min_value=1,
+                    max_value=restante,
+                    value=1,
+                    step=1,
+                    key=f"quantidade_produto_{produto.get_id()}",
+                )
+                if st.button(
+                    "Adicionar ao carrinho",
+                    key=f"adicionar_produto_{produto.get_id()}",
+                ):
+                    st.session_state["carrinho"][produto.get_id()] = (
+                        quantidade_no_carrinho + quantidade
+                    )
+                    st.success("Produto adicionado ao carrinho.")
+
+    @staticmethod
+    def visualizar_carrinho():
+        carrinho = st.session_state["carrinho"]
+        if not carrinho:
+            st.info("Seu carrinho está vazio.")
+            return
+
+        produtos = {p.get_id(): p for p in Service.listar_produtos()}
+        total = 0
+        for id_produto, quantidade in list(carrinho.items()):
+            produto = produtos.get(id_produto)
+            if produto is None:
+                st.warning(f"Produto {id_produto} não está mais cadastrado.")
+                if st.button("Remover produto indisponível", key=f"remover_{id_produto}"):
+                    del carrinho[id_produto]
+                    st.rerun()
+                continue
+
+            subtotal = produto.get_preco() * quantidade
+            total += subtotal
+            col_produto, col_quantidade, col_remover = st.columns([3, 2, 1])
+            col_produto.write(
+                f"{produto.get_descricao()} — R$ {produto.get_preco():.2f} cada"
+            )
+            nova_quantidade = col_quantidade.number_input(
+                "Quantidade",
+                min_value=1,
+                max_value=max(1, produto.get_estoque()),
+                value=min(quantidade, max(1, produto.get_estoque())),
+                step=1,
+                key=f"quantidade_carrinho_{id_produto}",
+            )
+            if nova_quantidade != quantidade:
+                carrinho[id_produto] = nova_quantidade
+                st.rerun()
+            col_produto.caption(f"Subtotal: R$ {subtotal:.2f}")
+            if col_remover.button("Remover", key=f"remover_carrinho_{id_produto}"):
+                del carrinho[id_produto]
+                st.rerun()
+
+        st.subheader(f"Total: R$ {total:.2f}")
+        if st.button("Confirmar compra", type="primary"):
+            try:
+                Service.finalizar_compra(carrinho, st.session_state["usuario_id"])
+            except ValueError as erro:
+                st.error(str(erro))
+            else:
+                st.session_state["carrinho"] = {}
+                st.session_state["compra_confirmada"] = True
+                st.rerun()
+
+    @staticmethod
+    def listar_pedidos():
+        id_cliente = st.session_state["usuario_id"]
+        pedidos = [
+            venda
+            for venda in Service.listar_vendas()
+            if venda.get_id_cliente() == id_cliente
+        ]
+        if not pedidos:
+            st.info("Você ainda não realizou pedidos.")
+            return
+
+        for pedido in reversed(pedidos):
+            with st.expander(
+                f"Pedido #{pedido.get_id()} — {pedido.get_data()} — "
+                f"R$ {pedido.get_total():.2f}"
+            ):
+                itens = pedido.get_carrinho()
+                if isinstance(itens, list):
+                    st.dataframe(itens)
+                else:
+                    st.write(itens)

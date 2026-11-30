@@ -25,8 +25,6 @@ class Produtos:
         self.__preco = preco
 
     def set_estoque(self, estoque):
-        if estoque == 0:
-            raise ValueError("Estoque está vazio")
         if estoque < 0:
             raise ValueError("Estoque não pode ser negativo")
         self.__estoque = estoque

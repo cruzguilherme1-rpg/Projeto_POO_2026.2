@@ -12,17 +12,23 @@ from models.categoriaDAO import CategoriaDAO
 #coisas do cliente
 class Service:
     @staticmethod
-    def inserir_cliente(nome, email, fone):
-        c = Cliente(0, nome, email, fone)
+    def inserir_cliente(nome, email, fone, senha=""):
+        c = Cliente(0, nome, email, fone, senha)
         ClienteDAO().inserir(c)
 
     @staticmethod
-    def listar_clientes():
-        return ClienteDAO().listar()
+    def listar_clientes(id=None):
+        dao = ClienteDAO()
+        if id is not None:
+            return dao.listar_id(id)
+        return dao.listar()
 
     @staticmethod
-    def atualizar_cliente(id, nome, email, fone):
-        c = Cliente(id, nome, email, fone)
+    def atualizar_cliente(id, nome, email, fone, senha=None):
+        atual = ClienteDAO().listar_id(id)
+        if senha is None:
+            senha = atual.get_senha() if atual is not None else ""
+        c = Cliente(id, nome, email, fone, senha)
         ClienteDAO().atualizar(c)
 
     @staticmethod
@@ -35,6 +41,46 @@ class Service:
     def inserir_venda(carrinho, total, id_cliente):
         v = Venda(0, datetime.now(), carrinho, total, id_cliente)
         VendaDAO().inserir(v)
+
+    @staticmethod
+    def finalizar_compra(carrinho, id_cliente):
+        produtos = {p.get_id(): p for p in Service.listar_produtos()}
+        itens_pedido = []
+        itens_estoque = []
+
+        for id_produto, quantidade in carrinho.items():
+            produto = produtos.get(id_produto)
+            if produto is None:
+                raise ValueError(f"O produto {id_produto} não está mais disponível.")
+            if quantidade < 1 or quantidade > produto.get_estoque():
+                raise ValueError(
+                    f"Estoque insuficiente para {produto.get_descricao()}."
+                )
+
+            preco = produto.get_preco()
+            itens_pedido.append({
+                "id_produto": id_produto,
+                "descricao": produto.get_descricao(),
+                "quantidade": quantidade,
+                "preco_unitario": preco,
+                "subtotal": preco * quantidade,
+            })
+            itens_estoque.append((produto, quantidade))
+
+        if not itens_pedido:
+            raise ValueError("O carrinho está vazio.")
+
+        total = sum(item["subtotal"] for item in itens_pedido)
+        Service.inserir_venda(itens_pedido, total, id_cliente)
+
+        for produto, quantidade in itens_estoque:
+            Service.atualizar_produto(
+                produto.get_id(),
+                produto.get_descricao(),
+                produto.get_preco(),
+                produto.get_estoque() - quantidade,
+                produto.get_id_categoria(),
+            )
     
     @staticmethod
     def listar_vendas():
@@ -101,12 +147,12 @@ class Service:
     def cliente_criar_admin():
         for c in Service.listar_clientes():
             if c.get_email() == "admin": return
-        Service.cliente_inserir("admin", "admin", "fone", "1234")
+        Service.inserir_cliente("admin", "admin", "fone", "1234")
 
     @staticmethod
     def cliente_autenticar(email, senha):
         for c in Service.listar_clientes():
-            if c.get_email() == email and c.get_senha() == senha:
+            if c.get_email() == email and c.verificar_senha(senha):
                 return {"id": c.get_id(), "nome": c.get_nome()}
         return None
 
