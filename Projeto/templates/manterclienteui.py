@@ -18,10 +18,14 @@ class ManterClienteUI:
         fone = st.text_input("Informe o fone: ")
         senha = st.text_input("Informe a senha: ", type="password")
         if st.button("Inserir Cliente"):
-            Service.inserir_cliente(nome, email, fone, senha)
-            st.success("Cliente inserido com sucesso!")
-            time.sleep(2)
-            st.rerun()
+            try:
+                Service.inserir_cliente(nome, email, fone, senha)
+            except ValueError as erro:
+                st.error(str(erro))
+            else:
+                st.success("Cliente inserido com sucesso!")
+                time.sleep(2)
+                st.rerun()
 
     def listar_clientes():
         clientes = Service.listar_clientes()
@@ -42,10 +46,14 @@ class ManterClienteUI:
             fone = st.text_input("Informe o fone: ", op.get_fone())
             senha = st.text_input("Nova senha: ", op.get_senha(), type="password")
             if st.button("Atualizar Cliente"):
-                Service.atualizar_cliente(op.get_id(), nome, email, fone)
-                st.success("Cliente atualizado com sucesso!")
-                time.sleep(2)
-                st.rerun()
+                try:
+                    Service.atualizar_cliente(op.get_id(), nome, email, fone)
+                except ValueError as erro:
+                    st.error(str(erro))
+                else:
+                    st.success("Cliente atualizado com sucesso!")
+                    time.sleep(2)
+                    st.rerun()
 
     def excluir_cliente():
         clientes = Service.listar_clientes()
@@ -53,7 +61,11 @@ class ManterClienteUI:
         else:
             op = st.selectbox("Selecione o cliente para excluir", clientes)
             if st.button("Excluir Cliente"):
-                Service.excluir_cliente(op.get_id())
-                st.success("Cliente excluído com sucesso!")
-                time.sleep(2)
-                st.rerun()
+                try:
+                    Service.excluir_cliente(op.get_id())
+                except ValueError as erro:
+                    st.error(str(erro))
+                else:
+                    st.success("Cliente excluído com sucesso!")
+                    time.sleep(2)
+                    st.rerun()

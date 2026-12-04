@@ -8,6 +8,10 @@ class LojaClienteUI:
         st.header("Loja")
         if "carrinho" not in st.session_state:
             st.session_state["carrinho"] = {}
+        Service.definir_carrinho(
+            st.session_state.get("usuario_id"),
+            st.session_state["carrinho"],
+        )
         if st.session_state.pop("compra_confirmada", False):
             st.success("Compra confirmada! Ela está disponível em Meus pedidos.")
 
