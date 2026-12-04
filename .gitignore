@@ -16,3 +16,14 @@ Venda_pr.json
 PRODUTO.json
 clientes.json
 CATEGORIA.json
+Projeto/__pycache__/index.cpython-314.pyc
+Projeto/__pycache__/services.cpython-314.pyc
+.gitignore
+Projeto/__pycache__/UI.cpython-314.pyc
+Projeto/models/__pycache__/Cliente.cpython-314.pyc
+Projeto/models/__pycache__/VendaItemDAO.cpython-314.pyc
+Projeto/templates/manterprodutoui.py
+Projeto/templates/__pycache__/manterprodutoui.cpython-314.pyc
+Projeto/templates/__pycache__/manterclienteui.cpython-314.pyc
+Projeto/templates/__pycache__/mantercategoriaui.cpython-314.pyc
+Projeto/templates/__pycache__/lojaclienteui.cpython-314.pyc
