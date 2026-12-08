@@ -1,43 +1,13 @@
 import json
 from models.categoria import Categoria
+from models.dao import DAO
 
-class CategoriaDAO:
+class CategoriaDAO(DAO):
     def __init__(self):
-        self.__arquivo = "CATEGORIA.json"
-        self.__objetos = []
-
-    def salvar(self):
-        with open(self.__arquivo, "w") as f:
-            json.dump([c.to_json() for c in self.__objetos], f)
-
-    def carregar(self):
-        try:
-            with open(self.__arquivo, "r") as f:
-                data = json.load(f)
-                self.__objetos = [Categoria.from_json(c) for c in data]
-        except FileNotFoundError:
-            pass
-
-    def inserir(self, categoria):
-        self.__objetos.append(categoria)
-        self.salvar()
+        super().__init__("CATEGORIA.json", Categoria)
+        
 
     def listar(self):
-        self.carregar()
-        return self.__objetos
-
-    def atualizar(self, categoria):
-        self.carregar()
-        for i, c in enumerate(self.__objetos):
-            if c.get_id() == categoria.get_id():
-                self.__objetos[i] = categoria
-                break
-        self.salvar()
-
-    def excluir(self, id):
-        self.carregar()
-        aux = next((c for c in self.__objetos if c.get_id() == id), None)
-        if aux is not None:
-            self.__objetos.remove(aux)
-            self.salvar()   
-
+        categorias = super().listar()
+        categorias.sort(key = lambda x : x.get_id().casefold())
+        return categorias
