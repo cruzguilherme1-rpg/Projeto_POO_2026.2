@@ -16,10 +16,14 @@ class ManterCategoriaUI:
         nome = st.text_input("Informe a categoria: ") 
         descricao = st.text_input("informe a descrição: ")
         if st.button("Inserir categoria"):
-            Service.inserir_categoria(nome, descricao)
-            st.success("Categoria inserida com sucesso!")
-            time.sleep(2)
-            st.rerun()
+            try:
+                Service.inserir_categoria(nome, descricao)
+            except ValueError as erro:
+                st.error(str(erro))
+            else:
+                st.success("Categoria inserida com sucesso!")
+                time.sleep(2)
+                st.rerun()
 
     def listar_categoria():
         categoria = Service.listar_categorias()
@@ -38,10 +42,14 @@ class ManterCategoriaUI:
             nome = st.text_input("Informe o nome: ", op.get_nome())
             descricao = st.text_input("Informe a descrição: ", op.get_descricao())
             if st.button("Atualizar categoria"):
-                Service.atualizar_categoria(op.get_id(), nome, descricao)
-                st.success("categoria atualizado com sucesso!")
-                time.sleep(2)
-                st.rerun()
+                try:
+                    Service.atualizar_categoria(op.get_id(), nome, descricao)
+                except ValueError as erro:
+                    st.error(str(erro))
+                else:
+                    st.success("categoria atualizado com sucesso!")
+                    time.sleep(2)
+                    st.rerun()
 
     def excluir_categoria():
         categorias = Service.listar_categorias()
@@ -49,7 +57,11 @@ class ManterCategoriaUI:
         else:
             op = st.selectbox("Selecione o categoria para excluir", categorias)
             if st.button("Excluir categoria"):
-                Service.excluir_categoria(op.get_id())
-                st.success("categoria excluído com sucesso!")
-                time.sleep(2)
-                st.rerun()
+                try:
+                    Service.excluir_categoria(op.get_id())
+                except ValueError as erro:
+                    st.error(str(erro))
+                else:
+                    st.success("categoria excluído com sucesso!")
+                    time.sleep(2)
+                    st.rerun()
