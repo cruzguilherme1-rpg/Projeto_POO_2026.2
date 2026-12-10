@@ -9,10 +9,15 @@ class PerfilClienteUI:
         nome = st.text_input("Novo nome", op.get_nome())
         email = st.text_input("Novo e-mail", op.get_email())
         fone = st.text_input("Novo fone", op.get_fone())
-        senha = st.text_input("Nova senha", op.get_senha(), type="password")
+        senha = st.text_input("Nova senha (deixe em branco para manter)", type="password")
         if st.button("Atualizar"):
-            id = op.get_id()
-            Service.atualizar_cliente(id, nome, email, fone, senha)
-            st.success("Cliente atualizado com sucesso")
-            time.sleep(2)
-            st.rerun()
+            try:
+                Service.atualizar_cliente(
+                    op.get_id(), nome, email, fone, senha or None
+                )
+            except ValueError as erro:
+                st.error(str(erro))
+            else:
+                st.success("Dados atualizados com sucesso")
+                time.sleep(2)
+                st.rerun()

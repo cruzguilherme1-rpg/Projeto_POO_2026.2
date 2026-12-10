@@ -2,12 +2,19 @@ from datetime import datetime
 from models.vendaItem import VendaItem
 
 class Venda:
-    def __init__(self, id, data, carrinho, total, id_cliente):
+    SITUACOES = ("Pedido realizado", "Pedido enviado", "Pedido entregue")
+
+    def __init__(
+        self, id, data, carrinho, total, id_cliente,
+        situacao="Pedido realizado", id_entregador=None
+    ):
         self.set_id(id)
         self.set_data(data)
         self.__carrinho = carrinho
         self.__total = total
         self.set_id_cliente(id_cliente)
+        self.set_situacao(situacao)
+        self.set_id_entregador(id_entregador)
 
     def __str__(self):
         return f"ID: {self.__id} - Data: {self.__data} - Carrinho: {self.__carrinho} - Total: {self.__total} - ID Cliente: {self.__id_cliente}"
@@ -45,11 +52,23 @@ class Venda:
             raise ValueError("ID do cliente não pode ser negativo")
         self.__id_cliente = id_cliente
 
+    def set_situacao(self, situacao):
+        if situacao not in self.SITUACOES:
+            raise ValueError("Situação de pedido inválida.")
+        self.__situacao = situacao
+
+    def set_id_entregador(self, id_entregador):
+        if id_entregador is not None and id_entregador < 0:
+            raise ValueError("ID do entregador não pode ser negativo.")
+        self.__id_entregador = id_entregador
+
     def get_id(self): return self.__id
     def get_data(self): return self.__data
     def get_carrinho(self): return self.__carrinho
     def get_total(self): return self.__total
     def get_id_cliente(self): return self.__id_cliente
+    def get_situacao(self): return self.__situacao
+    def get_id_entregador(self): return self.__id_entregador
 
     def to_json(self):
         Venda_pr = {}
@@ -58,6 +77,8 @@ class Venda:
         Venda_pr["carrinho"] = self.__carrinho
         Venda_pr["total"] = self.__total
         Venda_pr["id_cliente"] = self.__id_cliente
+        Venda_pr["situacao"] = self.__situacao
+        Venda_pr["id_entregador"] = self.__id_entregador
         return Venda_pr
 
     @staticmethod
@@ -68,4 +89,6 @@ class Venda:
             Venda_pr["carrinho"],
             Venda_pr["total"],
             Venda_pr["id_cliente"],
+            Venda_pr.get("situacao", "Pedido realizado"),
+            Venda_pr.get("id_entregador"),
         )

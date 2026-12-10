@@ -9,5 +9,5 @@ class ProdutoDAO(DAO):
 
     def listar(self):
         produtos = super().listar()
-        produtos.sort(key = lambda x : x.get_id().casefold())
+        produtos.sort(key=lambda x: x.get_id())
         return produtos

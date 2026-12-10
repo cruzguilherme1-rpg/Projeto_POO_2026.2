@@ -9,11 +9,19 @@ class AbrirContaUI:
         email = st.text_input("Informe o e-mail")
         fone = st.text_input("Informe o fone")
         senha = st.text_input("Informe a senha", type="password")
+        tipo = st.selectbox(
+            "Tipo de conta", ["cliente", "entregador"],
+            format_func=lambda valor: "Entregador" if valor == "entregador" else "Cliente",
+        )
         if st.button("Inserir"):
             if not senha:
                 st.error("Informe uma senha para criar a conta.")
                 return
-            Service.inserir_cliente(nome, email, fone, senha)
-            st.success("Conta criada com sucesso")
-            time.sleep(2)
-            st.rerun()
+            try:
+                Service.inserir_cliente(nome, email, fone, senha, tipo)
+            except ValueError as erro:
+                st.error(str(erro))
+            else:
+                st.success("Conta criada com sucesso")
+                time.sleep(2)
+                st.rerun()

@@ -1,5 +1,6 @@
 import streamlit as st
 from services import Service
+from templates.image_utils import mostrar_imagem
 
 
 class LojaClienteUI:
@@ -35,6 +36,7 @@ class LojaClienteUI:
         for produto in produtos:
             with st.container():
                 st.subheader(produto.get_descricao())
+                mostrar_imagem(produto.get_imagem(), produto.get_descricao())
                 st.write(f"Preço: R$ {produto.get_preco():.2f}")
                 st.write(f"Estoque disponível: {produto.get_estoque()}")
 
@@ -88,6 +90,8 @@ class LojaClienteUI:
             subtotal = produto.get_preco() * quantidade
             total += subtotal
             col_produto, col_quantidade, col_remover = st.columns([3, 2, 1])
+            with col_produto:
+                mostrar_imagem(produto.get_imagem(), produto.get_descricao())
             col_produto.write(
                 f"{produto.get_descricao()} — R$ {produto.get_preco():.2f} cada"
             )
@@ -133,10 +137,26 @@ class LojaClienteUI:
         for pedido in reversed(pedidos):
             with st.expander(
                 f"Pedido #{pedido.get_id()} — {pedido.get_data()} — "
-                f"R$ {pedido.get_total():.2f}"
+                f"R$ {pedido.get_total():.2f} — {pedido.get_situacao()}"
             ):
                 itens = pedido.get_carrinho()
-                if isinstance(itens, list):
-                    st.dataframe(itens)
+                if isinstance(itens, list) and itens:
+                    for item in itens:
+                        if isinstance(item, dict):
+                            with st.container():
+                                mostrar_imagem(
+                                    item.get("imagem"), item.get("descricao")
+                                )
+                                st.write(f"Produto: {item.get('descricao', 'N/D')}")
+                                st.write(f"Quantidade: {item.get('quantidade', 'N/D')}")
+                                st.write(
+                                    "Preço unitário: R$ "
+                                    f"{float(item.get('preco_unitario', 0)):.2f}"
+                                )
+                                st.write(
+                                    f"Subtotal: R$ {float(item.get('subtotal', 0)):.2f}"
+                                )
+                        else:
+                            st.write(item)
                 else:
                     st.write(itens)

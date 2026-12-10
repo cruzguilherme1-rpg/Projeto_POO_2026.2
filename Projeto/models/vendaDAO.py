@@ -8,6 +8,6 @@ class VendaDAO(DAO):
         
     def listar(self):
         vendas = super().listar()
-        vendas.sort(key = lambda x : x.get_id().casefold())
+        vendas.sort(key=lambda x: x.get_id())
         return vendas
     
