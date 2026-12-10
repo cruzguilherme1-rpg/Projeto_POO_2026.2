@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP
 from models.Cliente import Cliente
 from models.ClienteDAO import ClienteDAO
 from models.vendas import Venda
@@ -12,6 +13,9 @@ from models.categoriaDAO import CategoriaDAO
 #coisas do cliente
 class Service:
     _carrinhos_por_cliente = {}
+    _CENTAVO = Decimal("0.01")
+    _DESCONTO_POR_MOEDA = Decimal("0.25")
+    _PERCENTUAL_MOEDAS = Decimal("0.10")
 
     @staticmethod
     def _texto_normalizado(texto):
@@ -56,7 +60,8 @@ class Service:
         ):
             raise ValueError("Já existe um cliente cadastrado com este e-mail.")
         tipo = atual.get_tipo() if atual is not None else "cliente"
-        c = Cliente(id, nome, email, fone, senha, tipo)
+        moedas = atual.get_moedas() if atual is not None else 0
+        c = Cliente(id, nome, email, fone, senha, tipo, moedas)
         ClienteDAO().atualizar(c)
 
     @staticmethod
@@ -71,7 +76,10 @@ class Service:
 #coisas das vendas
 
     @staticmethod
-    def inserir_venda(carrinho, total, id_cliente):
+    def inserir_venda(
+        carrinho, total, id_cliente, subtotal=None, desconto_moedas=0,
+        moedas_gastas=0, moedas_ganhas=0
+    ):
         if isinstance(carrinho, dict):
             produtos = {p.get_id(): p for p in Service.listar_produtos()}
             for id_produto, quantidade in carrinho.items():
@@ -82,14 +90,46 @@ class Service:
                     raise ValueError(
                         f"Estoque insuficiente para {produto.get_descricao()}."
                     )
-        v = Venda(0, datetime.now(), carrinho, total, id_cliente)
+        v = Venda(
+            0, datetime.now(), carrinho, total, id_cliente,
+            subtotal=subtotal,
+            desconto_moedas=desconto_moedas,
+            moedas_gastas=moedas_gastas,
+            moedas_ganhas=moedas_ganhas,
+        )
         VendaDAO().inserir(v)
 
     @staticmethod
-    def finalizar_compra(carrinho, id_cliente):
+    def calcular_desconto_moedas(total, saldo_moedas):
+        total_decimal = Decimal(str(total)).quantize(
+            Service._CENTAVO, rounding=ROUND_HALF_UP
+        )
+        saldo_decimal = Decimal(str(saldo_moedas)).quantize(
+            Service._CENTAVO, rounding=ROUND_HALF_UP
+        )
+        moedas_gastas = min(
+            saldo_decimal,
+            (total_decimal / Service._DESCONTO_POR_MOEDA).quantize(
+                Service._CENTAVO, rounding=ROUND_DOWN
+            ),
+        )
+        desconto = min(
+            total_decimal,
+            (moedas_gastas * Service._DESCONTO_POR_MOEDA).quantize(
+                Service._CENTAVO, rounding=ROUND_HALF_UP
+            ),
+        )
+        return moedas_gastas, desconto, total_decimal - desconto
+
+    @staticmethod
+    def finalizar_compra(carrinho, id_cliente, usar_moedas=False):
         produtos = {p.get_id(): p for p in Service.listar_produtos()}
+        cliente = Service.listar_clientes(id_cliente)
+        if cliente is None or cliente.get_tipo() != "cliente":
+            raise ValueError("Cliente não encontrado.")
         itens_pedido = []
         itens_estoque = []
+        subtotal = Decimal("0.00")
 
         for id_produto, quantidade in carrinho.items():
             produto = produtos.get(id_produto)
@@ -100,23 +140,53 @@ class Service:
                     f"Estoque insuficiente para {produto.get_descricao()}."
                 )
 
-            preco = produto.get_preco()
+            preco = Decimal(str(produto.get_preco())).quantize(
+                Service._CENTAVO, rounding=ROUND_HALF_UP
+            )
+            subtotal_item = (preco * quantidade).quantize(
+                Service._CENTAVO, rounding=ROUND_HALF_UP
+            )
             itens_pedido.append({
                 "id_produto": id_produto,
                 "descricao": produto.get_descricao(),
                 "quantidade": quantidade,
-                "preco_unitario": preco,
-                "subtotal": preco * quantidade,
+                "preco_unitario": float(preco),
+                "subtotal": float(subtotal_item),
                 "imagem": produto.get_imagem(),
                 "imagem_mime": produto.get_imagem_mime(),
             })
+            subtotal += subtotal_item
             itens_estoque.append((produto, quantidade))
 
         if not itens_pedido:
             raise ValueError("O carrinho está vazio.")
 
-        total = sum(item["subtotal"] for item in itens_pedido)
-        Service.inserir_venda(itens_pedido, total, id_cliente)
+        if usar_moedas:
+            moedas_gastas, desconto, total = Service.calcular_desconto_moedas(
+                subtotal, cliente.get_moedas()
+            )
+        else:
+            moedas_gastas = Decimal("0.00")
+            desconto = Decimal("0.00")
+            total = subtotal
+
+        moedas_ganhas = (total * Service._PERCENTUAL_MOEDAS).quantize(
+            Service._CENTAVO, rounding=ROUND_HALF_UP
+        )
+        saldo_moedas = (
+            Decimal(str(cliente.get_moedas()))
+            - moedas_gastas
+            + moedas_ganhas
+        ).quantize(Service._CENTAVO, rounding=ROUND_HALF_UP)
+        Service.inserir_venda(
+            itens_pedido,
+            float(total),
+            id_cliente,
+            subtotal=float(subtotal),
+            desconto_moedas=float(desconto),
+            moedas_gastas=float(moedas_gastas),
+            moedas_ganhas=float(moedas_ganhas),
+        )
 
         for produto, quantidade in itens_estoque:
             Service.atualizar_produto(
@@ -127,6 +197,16 @@ class Service:
                 produto.get_id_categoria(),
             )
         Service.definir_carrinho(id_cliente, {})
+        cliente.set_moedas(float(saldo_moedas))
+        ClienteDAO().atualizar(cliente)
+        return {
+            "subtotal": float(subtotal),
+            "desconto": float(desconto),
+            "total_pago": float(total),
+            "moedas_gastas": float(moedas_gastas),
+            "moedas_ganhas": float(moedas_ganhas),
+            "moedas_restantes": float(saldo_moedas),
+        }
     
     @staticmethod
     def listar_vendas():
@@ -143,8 +223,15 @@ class Service:
         id_entregador = (
             atual.get_id_entregador() if atual is not None else None
         )
+        subtotal = atual.get_subtotal() if atual is not None else None
+        desconto_moedas = (
+            atual.get_desconto_moedas() if atual is not None else 0
+        )
+        moedas_gastas = atual.get_moedas_gastas() if atual is not None else 0
+        moedas_ganhas = atual.get_moedas_ganhas() if atual is not None else 0
         v = Venda(
-            id, data, carrinho, total, id_cliente, situacao, id_entregador
+            id, data, carrinho, total, id_cliente, situacao, id_entregador,
+            subtotal, desconto_moedas, moedas_gastas, moedas_ganhas
         )
         VendaDAO().atualizar(v)
 

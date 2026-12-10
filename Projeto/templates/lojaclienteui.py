@@ -7,13 +7,25 @@ class LojaClienteUI:
     @staticmethod
     def main():
         st.header("Loja")
+        if st.session_state.pop("resetar_uso_moedas", False):
+            st.session_state["usar_moedas"] = False
         if "carrinho" not in st.session_state:
             st.session_state["carrinho"] = {}
         Service.definir_carrinho(
             st.session_state.get("usuario_id"),
             st.session_state["carrinho"],
         )
-        if st.session_state.pop("compra_confirmada", False):
+        resultado_compra = st.session_state.pop("compra_confirmada", None)
+        if isinstance(resultado_compra, dict):
+            st.success(
+                "Compra confirmada! "
+                f"Moedas gastas: {resultado_compra['moedas_gastas']:.2f}; "
+                f"moedas ganhas: {resultado_compra['moedas_ganhas']:.2f}; "
+                f"saldo restante: {resultado_compra['moedas_restantes']:.2f}. "
+                f"Desconto: R$ {resultado_compra['desconto']:.2f}; "
+                f"total pago: R$ {resultado_compra['total_pago']:.2f}."
+            )
+        elif resultado_compra:
             st.success("Compra confirmada! Ela está disponível em Meus pedidos.")
 
         aba_produtos, aba_carrinho, aba_pedidos = st.tabs(
@@ -112,14 +124,37 @@ class LojaClienteUI:
                 st.rerun()
 
         st.subheader(f"Total: R$ {total:.2f}")
+        cliente = Service.listar_clientes(st.session_state["usuario_id"])
+        saldo_moedas = cliente.get_moedas()
+        st.caption(f"Saldo disponível: {saldo_moedas:.2f} moedas.")
+        usar_moedas = st.checkbox(
+            "Usar minhas moedas nesta compra",
+            disabled=saldo_moedas <= 0,
+            key="usar_moedas",
+        )
+        if usar_moedas:
+            moedas_gastas, desconto, total_com_desconto = (
+                Service.calcular_desconto_moedas(total, saldo_moedas)
+            )
+            st.info(
+                f"Serão usadas {moedas_gastas:.2f} moedas, com desconto de "
+                f"R$ {desconto:.2f}. Total após desconto: "
+                f"R$ {total_com_desconto:.2f}."
+            )
+
         if st.button("Confirmar compra", type="primary"):
             try:
-                Service.finalizar_compra(carrinho, st.session_state["usuario_id"])
+                resultado = Service.finalizar_compra(
+                    carrinho,
+                    st.session_state["usuario_id"],
+                    usar_moedas,
+                )
             except ValueError as erro:
                 st.error(str(erro))
             else:
                 st.session_state["carrinho"] = {}
-                st.session_state["compra_confirmada"] = True
+                st.session_state["compra_confirmada"] = resultado
+                st.session_state["resetar_uso_moedas"] = True
                 st.rerun()
 
     @staticmethod
@@ -139,6 +174,17 @@ class LojaClienteUI:
                 f"Pedido #{pedido.get_id()} — {pedido.get_data()} — "
                 f"R$ {pedido.get_total():.2f} — {pedido.get_situacao()}"
             ):
+                if pedido.get_desconto_moedas():
+                    st.write(
+                        f"Desconto aplicado: R$ "
+                        f"{pedido.get_desconto_moedas():.2f} "
+                        f"({pedido.get_moedas_gastas():.2f} moedas)."
+                    )
+                if pedido.get_moedas_ganhas():
+                    st.write(
+                        f"Moedas ganhas nesta compra: "
+                        f"{pedido.get_moedas_ganhas():.2f}."
+                    )
                 itens = pedido.get_carrinho()
                 if isinstance(itens, list) and itens:
                     for item in itens:

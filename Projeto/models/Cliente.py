@@ -1,16 +1,18 @@
 import hashlib
 import hmac
 import secrets
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 
 class Cliente:
-    def __init__(self, id, nome, email, fone, senha, tipo="cliente"):
+    def __init__(self, id, nome, email, fone, senha, tipo="cliente", moedas=0.0):
         self.set_id(id)
         self.set_nome(nome)
         self.set_email(email)
         self.set_fone(fone)
         self.set_senha(senha)
         self.set_tipo(tipo)
+        self.set_moedas(moedas)
 
     def __str__(self):
         return f"ID: {self.__id} | Nome: {self.__nome} | E-mail: {self.__email} | Fone: {self.__fone}"
@@ -33,6 +35,16 @@ class Cliente:
         if tipo not in ("cliente", "entregador", "admin"):
             raise ValueError("Tipo de usuário inválido.")
         self.__tipo = tipo
+    def set_moedas(self, moedas):
+        try:
+            saldo = Decimal(str(moedas)).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
+        except (InvalidOperation, ValueError):
+            raise ValueError("Saldo de moedas inválido.")
+        if not saldo.is_finite() or saldo < 0:
+            raise ValueError("Saldo de moedas não pode ser negativo.")
+        self.__moedas = float(saldo)
 
     def get_id(self): return self.__id
     def get_nome(self): return self.__nome
@@ -40,6 +52,7 @@ class Cliente:
     def get_fone(self): return self.__fone
     def get_senha(self): return self.__senha
     def get_tipo(self): return self.__tipo
+    def get_moedas(self): return self.__moedas
 
     def verificar_senha(self, senha):
         if not senha:
@@ -75,6 +88,7 @@ class Cliente:
         clientes["fone"] = self.__fone
         clientes["senha"] = senha
         clientes["tipo"] = self.__tipo
+        clientes["moedas"] = self.__moedas
         return clientes
 
     @staticmethod
@@ -86,4 +100,5 @@ class Cliente:
             clientes["fone"],
             clientes.get("senha", ""),
             clientes.get("tipo", "cliente"),
+            clientes.get("moedas", 0.0),
         )

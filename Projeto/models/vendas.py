@@ -6,7 +6,8 @@ class Venda:
 
     def __init__(
         self, id, data, carrinho, total, id_cliente,
-        situacao="Pedido realizado", id_entregador=None
+        situacao="Pedido realizado", id_entregador=None,
+        subtotal=None, desconto_moedas=0.0, moedas_gastas=0.0, moedas_ganhas=0.0
     ):
         self.set_id(id)
         self.set_data(data)
@@ -15,6 +16,10 @@ class Venda:
         self.set_id_cliente(id_cliente)
         self.set_situacao(situacao)
         self.set_id_entregador(id_entregador)
+        self.__subtotal = total if subtotal is None else subtotal
+        self.__desconto_moedas = desconto_moedas
+        self.__moedas_gastas = moedas_gastas
+        self.__moedas_ganhas = moedas_ganhas
 
     def __str__(self):
         return f"ID: {self.__id} - Data: {self.__data} - Carrinho: {self.__carrinho} - Total: {self.__total} - ID Cliente: {self.__id_cliente}"
@@ -69,6 +74,10 @@ class Venda:
     def get_id_cliente(self): return self.__id_cliente
     def get_situacao(self): return self.__situacao
     def get_id_entregador(self): return self.__id_entregador
+    def get_subtotal(self): return self.__subtotal
+    def get_desconto_moedas(self): return self.__desconto_moedas
+    def get_moedas_gastas(self): return self.__moedas_gastas
+    def get_moedas_ganhas(self): return self.__moedas_ganhas
 
     def to_json(self):
         Venda_pr = {}
@@ -79,6 +88,10 @@ class Venda:
         Venda_pr["id_cliente"] = self.__id_cliente
         Venda_pr["situacao"] = self.__situacao
         Venda_pr["id_entregador"] = self.__id_entregador
+        Venda_pr["subtotal"] = self.__subtotal
+        Venda_pr["desconto_moedas"] = self.__desconto_moedas
+        Venda_pr["moedas_gastas"] = self.__moedas_gastas
+        Venda_pr["moedas_ganhas"] = self.__moedas_ganhas
         return Venda_pr
 
     @staticmethod
@@ -91,4 +104,8 @@ class Venda:
             Venda_pr["id_cliente"],
             Venda_pr.get("situacao", "Pedido realizado"),
             Venda_pr.get("id_entregador"),
+            Venda_pr.get("subtotal", Venda_pr["total"]),
+            Venda_pr.get("desconto_moedas", 0),
+            Venda_pr.get("moedas_gastas", 0),
+            Venda_pr.get("moedas_ganhas", 0),
         )

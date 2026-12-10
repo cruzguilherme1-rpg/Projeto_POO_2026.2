@@ -37,6 +37,9 @@ class ListarVendasUI:
                 "Cliente": nome_cliente,
                 "ID Cliente": venda.get_id_cliente(),
                 "Total": float(venda.get_total()),
+                "Desconto moedas": float(venda.get_desconto_moedas()),
+                "Moedas gastas": float(venda.get_moedas_gastas()),
+                "Moedas ganhas": float(venda.get_moedas_ganhas()),
                 "Situação": venda.get_situacao(),
                 "Entregador": nome_entregador,
             })
@@ -54,8 +57,16 @@ class ListarVendasUI:
             with st.expander(
                 f"Venda #{venda.get_id()} - {nome_cliente} - "
                 f"{venda.get_data()} - R$ {float(venda.get_total()):.2f} - "
-                f"{venda.get_situacao()}"
+                f"{venda.get_situacao()} - "
+                f"Moedas gastas: {venda.get_moedas_gastas():.2f}, "
+                f"ganhas: {venda.get_moedas_ganhas():.2f}"
             ):
+                if venda.get_desconto_moedas():
+                    st.write(
+                        f"Subtotal: R$ {float(venda.get_subtotal()):.2f} — "
+                        f"Desconto em moedas: "
+                        f"R$ {float(venda.get_desconto_moedas()):.2f}"
+                    )
                 itens = venda.get_carrinho()
                 if isinstance(itens, list) and itens:
                     for item in itens:
