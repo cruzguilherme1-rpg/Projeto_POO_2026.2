@@ -9,5 +9,5 @@ class CategoriaDAO(DAO):
 
     def listar(self):
         categorias = super().listar()
-        categorias.sort(key = lambda x : x.get_id().casefold())
+        categorias.sort(key=lambda x: x.get_id())
         return categorias
